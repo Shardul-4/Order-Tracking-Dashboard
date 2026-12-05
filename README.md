@@ -25,7 +25,6 @@
 - [Stored Procedures](#%EF%B8%8F-stored-procedures)
 - [DAX Measures](#-dax-measures)
 - [Project Structure](#-project-structure)
-- [How to Run](#-how-to-run)
 - [Future Improvements](#-future-improvements)
 - [Author](#-author)
 
@@ -225,30 +224,6 @@ live-order-tracking-dashboard-powerbi/
     ├── insert_data.sql         # Sample data
     └── stored_procedures.sql   # Business-logic procedures
 ```
-
----
-
-## ▶️ How to Run
-
-**1. Set up the database**
-
-Open SQL Server Management Studio and run the scripts in this order:
-
-```
-sql/create_tables.sql
-sql/insert_data.sql
-sql/stored_procedures.sql
-```
-
-**2. Open the dashboard**
-
-1. Open `dashboard.pbix` in Power BI Desktop.
-2. If prompted, update the data source to point to your SQL Server instance (*Transform data → Data source settings*).
-3. Click **Refresh**.
-
-**3. Try the "live" flow**
-
-Run `exec AddOrder ...` in SQL Server, then refresh Power BI — the new order appears in the KPIs, the status chart and the Recent Orders table.
 
 ---
 
