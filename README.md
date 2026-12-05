@@ -1,124 +1,268 @@
 # Order-Tracking-Dashboard
-📊 Live Order Tracking Dashboard (SQL + Power BI)
-🚀 Project Overview
-This project demonstrates an end-to-end Data Analyst solution using SQL Server and Power BI.
+<div align="center">
 
-It involves designing a relational database, creating stored procedures, and building an interactive dashboard to analyze sales performance, order status, and product trends.
+# 📦 Live Order Tracking Dashboard
 
-🧱 Database Design (SQL Server)
-The project uses a structured database named:
+**An end-to-end order analytics project — from a relational database in SQL Server to an interactive Power BI dashboard.**
 
-👉 Live_Order_Tracker
+![SQL Server](https://img.shields.io/badge/SQL%20Server-CC2927?style=for-the-badge&logo=microsoftsqlserver&logoColor=white)
+![Power BI](https://img.shields.io/badge/Power%20BI-F2C811?style=for-the-badge&logo=powerbi&logoColor=black)
+![DAX](https://img.shields.io/badge/DAX-0078D4?style=for-the-badge)
 
-📂 Tables Created
-customers → Stores customer details (name, city)
-products → Stores product information (name, price)
-orders → Stores transactional order data (date, quantity, status)
-🔗 Relationships
-customers → orders (customer_id)
-products → orders (product_id)
-⚙️ Stored Procedures
-The following stored procedures were created to simulate real-world business logic:
+</div>
 
-➤ Add New Orders
-CREATE PROCEDURE AddOrder
-    @customer_id INT,
-    @product_id INT,
-    @quantity INT
-AS
-BEGIN
-    INSERT INTO orders (customer_id, product_id, order_date, quantity, status)
-    VALUES (@customer_id, @product_id, GETDATE(), @quantity, 'Pending');
-END;
-➤ Get Pending Orders
-CREATE PROCEDURE GetPendingOrders
-AS
-BEGIN
-    SELECT * FROM orders
-    WHERE status = 'Pending';
-END;
-➤ Get Top Selling Products
-CREATE PROCEDURE GetTopProducts
-AS
-BEGIN
-    SELECT 
+![Dashboard Preview](dashboard-preview.png)
+
+---
+
+## 📌 Table of Contents
+
+- [About the Project](#-about-the-project)
+- [Business Questions](#-business-questions)
+- [Dashboard at a Glance](#-dashboard-at-a-glance)
+- [Key Insights](#-key-insights)
+- [Data Model](#-data-model)
+- [Stored Procedures](#%EF%B8%8F-stored-procedures)
+- [DAX Measures](#-dax-measures)
+- [Project Structure](#-project-structure)
+- [How to Run](#-how-to-run)
+- [Future Improvements](#-future-improvements)
+- [Author](#-author)
+
+---
+
+## 🚀 About the Project
+
+A Export business needs a quick, reliable view of its orders: how much it is selling, what is still waiting to be delivered, and which products and cities drive revenue.
+
+This project answers that by:
+
+1. **Designing a relational database** (`Live_Order_Tracker`) in SQL Server with customers, products and orders.
+2. **Writing stored procedures** that mirror day-to-day business operations — placing an order, checking pending orders, finding top products and tracking daily sales.
+3. **Building an interactive Power BI dashboard** on top of the database, with KPIs, trends, maps and filters.
+
+The "live" part is simulated: new orders are inserted through the `AddOrder` procedure with a `Pending` status, and a refresh in Power BI pulls them straight into the dashboard.
+
+| | |
+|---|---|
+| **Period covered** | 1 March 2026 – 3 April 2026 |
+| **Orders** | 100 |
+| **Customers** | 100, across multiple Indian cities |
+| **Tools** | SQL Server, Power BI, DAX |
+
+---
+
+## ❓ Business Questions
+
+- What are total sales, and how do they move day to day?
+- How many orders have been delivered, and how many are still pending?
+- Which products sell the most?
+- Which cities generate the most revenue?
+- What are the most recent orders, and what is their status?
+
+---
+
+## 📊 Dashboard at a Glance
+
+**KPI cards**
+
+| Total Sales | Total Orders | Delivered | Pending | Total Customers | Top Product |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| **1.42M** | **100** | **67** | **33** | **100** | **Sofa** |
+
+**Visuals**
+
+| Visual | What it shows |
+|---|---|
+| 📈 Sales Trend | Daily sales across the period |
+| 🍩 Order Status | Share of Delivered vs Pending orders |
+| 🌍 Sales by City | Revenue by city on a map |
+| 🏆 Top Selling Products | Best-selling products, ranked |
+| 📋 Recent Orders | Latest orders with customer, product, quantity, status and date |
+| 🎛 Filters | City, Product, Status and Date range slicers that update every visual |
+
+---
+
+## 💡 Key Insights
+
+- 🏆 **Sofa is the top-selling product.**
+- 🌍 **Pune generates the highest sales** of all cities.
+- 📦 **67% of orders (67 of 100) have been delivered.**
+- ⚠️ **33% of orders (33 of 100) are still pending** — one in three orders is waiting on fulfilment, which is the clearest area for the business to follow up on.
+- 📈 **Daily sales are uneven**, with sharp single-day spikes rather than a steady trend.
+
+---
+
+## 🧱 Data Model
+
+The database `Live_Order_Tracker` follows a simple star-style design: one transaction table (`orders`) linked to two lookup tables.
+
+```mermaid
+erDiagram
+    customers ||--o{ orders : places
+    products  ||--o{ orders : "is ordered in"
+
+    customers {
+        int customer_id PK
+        string name
+        string city
+    }
+    products {
+        int product_id PK
+        string product_name
+        decimal price
+    }
+    orders {
+        int order_id PK
+        int customer_id FK
+        int product_id FK
+        date order_date
+        int quantity
+        string status
+    }
+```
+
+| Table | Description |
+|---|---|
+| `customers` | Customer details — name and city |
+| `products` | Product catalogue — name and price |
+| `orders` | One row per order — customer, product, date, quantity and status (`Pending` / `Delivered`) |
+
+```sql
+-- add a new order (status starts as pending)
+create procedure AddOrder
+    @customer_id int,
+    @product_id int,
+    @quantity int
+as
+begin
+    insert into orders (customer_id, product_id, order_date, quantity, status)
+    values (@customer_id, @product_id, getdate(), @quantity, 'Pending');
+end;
+```
+
+```sql
+-- list all pending orders
+create procedure GetPendingOrders
+as
+begin
+    select *
+    from orders
+    where status = 'Pending';
+end;
+```
+
+```sql
+-- rank products by total quantity sold
+create procedure GetTopProducts
+as
+begin
+    select
         p.product_name,
-        SUM(o.quantity) AS total_sold
-    FROM orders o
-    JOIN products p ON o.product_id = p.product_id
-    GROUP BY p.product_name
-    ORDER BY total_sold DESC;
-END;
-➤ Get Daily Sales
-CREATE PROCEDURE GetDailySales
-AS
-BEGIN
-    SELECT 
-        order_date,
-        SUM(p.price * o.quantity) AS total_sales
-    FROM orders o
-    JOIN products p ON o.product_id = p.product_id
-    GROUP BY order_date;
-END;
-📊 Power BI Dashboard
-An interactive dashboard was built using Power BI to visualize key business metrics.
+        sum(o.quantity) as total_sold
+    from orders o
+    join products p on o.product_id = p.product_id
+    group by p.product_name
+    order by total_sold desc;
+end;
+```
 
-📸 Dashboard Preview
-Dashboard Preview
+```sql
+-- total sales value per day
+create procedure GetDailySales
+as
+begin
+    select
+        o.order_date,
+        sum(p.price * o.quantity) as total_sales
+    from orders o
+    join products p on o.product_id = p.product_id
+    group by o.order_date;
+end;
+```
 
-🎯 Key Features
-📈 Sales Trend Analysis (daily tracking)
-🥧 Order Status Distribution (Delivered vs Pending)
-🏆 Top Selling Products (Top 10)
-🌍 Sales by City (map visualization)
-📋 Recent Orders Table
-🎛 Interactive Filters (City, Product, Status, Date)
-🧠 DAX Measures Used
-Total Sales = 
-SUMX(orders, orders[quantity] * RELATED(products[price]))
+</details>
 
-Delivered Orders = 
-CALCULATE(COUNT(orders[order_id]), orders[status] = "Delivered")
+**Example usage**
 
-Pending Orders = 
-CALCULATE(COUNT(orders[order_id]), orders[status] = "Pending")
+```sql
+exec AddOrder @customer_id = 5, @product_id = 12, @quantity = 2;
+exec GetPendingOrders;
+```
 
-Total Orders = 
-COUNT(orders[order_id])
-💡 Key Insights
-🏆 Sofa is the top-selling product
-🌍 Pune generates the highest sales
-📦 67% of orders are successfully delivered
-⚠️ 33% of orders are still pending
-🛠 Tools & Technologies
-SQL Server (Database & Stored Procedures)
-Power BI (Dashboard & Visualization)
-DAX (Data Analysis Expressions)
-📂 Project Structure
+---
+
+## 🧠 DAX Measures
+
+```dax
+Total Sales =
+SUMX ( orders, orders[quantity] * RELATED ( products[price] ) )
+
+Total Orders =
+COUNT ( orders[order_id] )
+
+Delivered Orders =
+CALCULATE ( COUNT ( orders[order_id] ), orders[status] = "Delivered" )
+
+Pending Orders =
+CALCULATE ( COUNT ( orders[order_id] ), orders[status] = "Pending" )
+```
+
+`Total Sales` uses `SUMX` with `RELATED` so that each order's quantity is multiplied by the price from the `products` table row by row, rather than storing a sales column in `orders`.
+
+---
+
+## 📂 Project Structure
+
+```
 live-order-tracking-dashboard-powerbi/
 │
-├── dashboard.pbix
-├── dashboard-preview.png
+├── dashboard.pbix              # Power BI report
+├── dashboard-preview.png       # Dashboard screenshot
 ├── README.md
-├── sql/
-│   ├── create_tables.sql
-│   ├── insert_data.sql
-│   └── stored_procedures.sql
-🚀 How to Run the Project
-🔹 Step 1: Setup Database
-Open SQL Server
+└── sql/
+    ├── create_tables.sql       # Database and table creation
+    ├── insert_data.sql         # Sample data
+    └── stored_procedures.sql   # Business-logic procedures
+```
 
-Run:
+---
 
-create_tables.sql
-insert_data.sql
-stored_procedures.sql
-🔹 Step 2: Open Dashboard
-Open Power BI Desktop
-Load .pbix file
-Refresh data
-📌 Conclusion
-This project demonstrates how SQL and Power BI can be combined to build a complete data analytics solution, from data storage to business insights.
+## ▶️ How to Run
 
-🙌 Connect With Me
-If you found this project helpful, feel free to connect and share feedback 🚀
+**1. Set up the database**
+
+Open SQL Server Management Studio and run the scripts in this order:
+
+```
+sql/create_tables.sql
+sql/insert_data.sql
+sql/stored_procedures.sql
+```
+
+**2. Open the dashboard**
+
+1. Open `dashboard.pbix` in Power BI Desktop.
+2. If prompted, update the data source to point to your SQL Server instance (*Transform data → Data source settings*).
+3. Click **Refresh**.
+
+**3. Try the "live" flow**
+
+Run `exec AddOrder ...` in SQL Server, then refresh Power BI — the new order appears in the KPIs, the status chart and the Recent Orders table.
+
+---
+
+## 🔮 Future Improvements
+
+- Use DirectQuery or scheduled refresh in Power BI Service for true real-time updates
+- Add more order statuses (Shipped, Cancelled, Returned)
+- Track delivery time from order date to delivery date
+- Add a procedure to update an order's status from `Pending` to `Delivered`
+
+---
+
+## 👤 Author
+
+**Shardul**
+Aspiring Data Analyst | SQL · Power BI · Python
+⭐ If you found this project useful, consider giving it a star!
